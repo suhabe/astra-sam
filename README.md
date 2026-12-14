@@ -53,3 +53,43 @@ Run 49220199082 exposed six incorrect source-frame selections (5 FPS and 6 FPS r
 ### Immutable compressed calibration input
 
 Run 49221364007 passed all sampler unit tests but failed two RGB hashes for source frame 42. Local independent FFmpeg replay of the original source still matches both immutable hashes. Regenerating a lossy H.264/AAC input is not a reliable cross-runner test contract. The original compressed fixture is now committed under `tests/assets/hosted_fixture.mp4` (SHA-256 `8f83bc33bce52c472492756d3722af04eb4a9e6982cd4bc66b9e9d720d9ddd52`); its compressed packet streams match the previous local calibration input exactly. The generator copies and verifies these bytes rather than encoding a new file, for both offline and hosted comparisons. CI checks the compressed stream hashes and independently decodes source frame 42 at both tested sizes to distinguish media/decoder drift from Rust sampler errors. All previous RGB, JPEG, WAV and timestamp expectations remain unchanged. The root cause of the previous runner's differing frame bytes is not conclusively established until the pinned-input CI replay finishes.
+
+
+## Broad validation matrix
+
+The green calibration run covers one input only. The separate [broad validation
+workflow](.github/workflows/broad-validation.yml) exercises 16 codec/timing/audio
+variants, with three frame reads (including non-integer and oversampling requests,
+odd crops and resize) and two overlapping audio reads for soundtracks. A second
+local read checks deterministic output. It logs exact actual hosted checks using
+the existing Rust comparator, with unchanged 40 dB image, one-tick timing, exact
+audio alignment/count/PCM thresholds. Each planned hosted request must actually
+appear in the returned tool trace with the requested media to count as coverage.
+Unsupported uploads, absent keys, and missing coverage are not passes. Generated
+files, their SHA-256 hashes, stream metadata, and raw hosted traces are saved as
+short-lived CI artifacts. A failure is evidence to investigate, not a reason to
+adjust thresholds.
+
+The SAM group generates two 36-frame red-ball sequences with independent pixel
+masks and boxes, including one occlusion sequence. It uses the real Rust
+segment_video implementation via --sam-track, evaluates COCO mask/box IoU,
+coverage, ID switches, extras and occlusion false positives, and runs the
+actual Astra tool loop with and without SAM on identical endpoint-localization
+questions. It records answer error in pixels, model token usage, wall-clock
+latency and successful tool calls. Synthetic acceptance gates are recall >= 90%,
+mean mask IoU >= .75, zero ID switches, and endpoint error <= 12 pixels with
+correct direction. This is a small smoke benchmark, not a general-purpose model
+accuracy benchmark. MODEL_API_KEY is a separate Meta credential; without it,
+SAM tests are marked blocked and the workflow cannot be reported as fully green.
+
+Run with:
+    cargo build --bin astra-sam
+    node tests/broad-validation.mjs codecs target/debug/astra-sam
+    node tests/broad-validation.mjs timing target/debug/astra-sam
+    node tests/broad-validation.mjs audio target/debug/astra-sam
+    node tests/broad-validation.mjs sam target/debug/astra-sam
+
+No finite corpus establishes universal equivalence. These results characterize
+the tested media and tool calls only. Additional natural-video corpora, longer
+videos, HDR, interlaced, arbitrary rotations and resolution changes remain
+separate coverage targets. The original frozen regression suite is unchanged.

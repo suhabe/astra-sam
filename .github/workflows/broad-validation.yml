@@ -1,0 +1,57 @@
+name: Broad media and SAM validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tests/broad-*.mjs'
+      - 'src/**'
+      - 'sam.mjs'
+      - '.github/workflows/broad-validation.yml'
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        group: [codecs, timing, audio, sam]
+    steps:
+      - name: Install media and build dependencies
+        run: apt-get update && apt-get install -y ca-certificates curl git build-essential pkg-config libssl-dev libjpeg-dev ffmpeg nodejs npm
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Rust and validate script syntax
+        run: |
+          cargo build --bin astra-sam
+          node --check tests/broad-fixtures.mjs
+          node --check tests/broad-validation.mjs
+          ffmpeg -version | head -n 1
+      - name: Install SAM parser only for tracking group
+        if: matrix.group == 'sam'
+        env:
+          MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+        run: |
+          if [ -n "$MODEL_API_KEY" ]; then
+            npm install --no-save openai @meta-sam/parser
+          else
+            echo "MODEL_API_KEY absent: real SAM inference will be recorded as blocked."
+          fi
+      - name: Run bounded validation corpus
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+        run: node tests/broad-validation.mjs ${{ matrix.group }} target/debug/astra-sam validation-results
+      - name: Save generated corpus, hosted traces and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-${{ matrix.group }}
+          path: validation-results/${{ matrix.group }}
+          retention-days: 14
+          if-no-files-found: warn

@@ -1,7 +1,7 @@
 use anyhow::{bail, ensure, Context, Result};
 use reqwest::blocking::{multipart, Client};
 use serde_json::{json, Value};
-use std::{collections::HashMap, env, process::{Command, Output}, time::Duration};
+use std::{collections::HashMap, env, process::{Command, Output}, time::{Duration,Instant}, fs::OpenOptions, io::Write};
 
 fn text(v: &Value) -> Result<&str> { v.as_str().context("expected string") }
 fn arr(v: &Value) -> Result<&Vec<Value>> { v.as_array().context("expected array") }
@@ -62,9 +62,38 @@ impl Sam<'_> {
         Ok(result)
     }
 }
+// Opt-in telemetry for synthetic benchmark runs. No API keys, media payloads,
+// or model reasoning are logged. Tool outcomes and usage are kept separate.
+fn audit(event:Value)->Result<()>{
+    if let Some(path)=env::var_os("ASTRA_VALIDATION_TRACE"){
+        let mut file=OpenOptions::new().create(true).append(true).open(path)?;
+        serde_json::to_writer(&mut file,&event)?;
+        writeln!(file)?;
+    }
+    Ok(())
+}
 fn main() -> Result<()> {
     let mut a = env::args().skip(1);
     let first = a.next().context("usage: astra-sam VIDEO QUESTION | --media-read VIDEO CALL_JSON | --media-read-reference VIDEO CALL_JSON | --metadata VIDEO | --hosted VIDEO TRACE [QUESTION] | --reference-trace VIDEO TRACE")?;
+    if first == "--sam-track" {
+        let video=Video::open(a.next().context("missing video path")?)?;
+        let prompt=a.collect::<Vec<_>>().join(" ");
+        ensure!(!prompt.is_empty(),"missing SAM prompt");
+        let client=Client::builder().timeout(Duration::from_secs(180)).build()?;
+        let mut sam=Sam{client:&client,video:&video,file_id:None,cache:HashMap::new()};
+        let started=Instant::now();
+        let result=sam.track(&json!({"prompt":prompt,"direction":"both","start_frame":0,"end_frame":null,"include_masks":true}));
+        // Delete the synthetic upload even when inference or parsing fails.
+        if let Some(id)=&sam.file_id{
+            if let Ok(key)=env::var("MODEL_API_KEY"){
+                if client.delete(format!("https://api.meta.ai/v1/files/{id}")).bearer_auth(key).timeout(Duration::from_secs(30)).send().and_then(|r|r.error_for_status()).is_err(){
+                    eprintln!("Warning: Meta upload {id} could not be deleted");
+                }
+            }
+        }
+        println!("{}",json!({"elapsed_ms":started.elapsed().as_millis() as u64,"result":result?}));
+        return Ok(());
+    }
     if first == "--hosted" {
         let video = Video::open(a.next().context("missing video path")?)?;
         let trace = a.next().context("missing trace file")?;
@@ -114,15 +143,22 @@ fn main() -> Result<()> {
         {"type":"input_video_reference","execution":"client","video_id":"source"},
         {"type":"input_text","text":question}]}]);
     let mut previous: Option<String> = None;
+    let max_rounds=env::var("ASTRA_MAX_TOOL_ROUNDS").ok().map(|v|v.parse::<usize>()).transpose()?.unwrap_or(usize::MAX);
+    let mut round=0usize;
     loop {
+        ensure!(round<max_rounds,"tool round budget exhausted");
+        round+=1;
         let mut body = json!({"model":env::var("ASTRA_MODEL").unwrap_or_else(|_|"gpt-6.3-astra".to_owned()),"store":true,"parallel_tool_calls":false,"tools":tools,"input":input,
             "instructions":(if sam_enabled { "Use native video_read to inspect the original video and audio. Use segment_video when precise segmentation or tracking helps. For noun phrases set direction to both. Query narrow frame ranges when outputs would be large. Treat detections as evidence, not certainty." } else { "Use native video_read to inspect the original video and audio." })});
         if let Some(id) = &previous { body["previous_response_id"] = json!(id); }
+        let api_started=Instant::now();
         let r = checked(client.post("https://api.openai.com/v1/responses").bearer_auth(&key).json(&body).send()?)?;
+        audit(json!({"kind":"response","round":round,"response_id":r["id"],"usage":r["usage"],"elapsed_ms":api_started.elapsed().as_millis() as u64,"status":r["status"]}))?;
         ensure!(r["status"] == "completed", "response did not complete: {}", r["status"]);
         let mut outputs = Vec::new();
         for c in arr(&r["output"])? {
             let kind = text(&c["type"])?;
+            let tool_started=Instant::now();
             let result = match kind {
                 "video_metadata_call" => {
                     ensure!(c["execution"] == "client" && c["video_id"] == "source" && c["file_id"].is_null() && c["call_id"].is_string(), "unexpected metadata reference");
@@ -138,10 +174,14 @@ fn main() -> Result<()> {
                         ensure!(c["name"] == "segment_video", "unknown function");
                         sam.track(&serde_json::from_str(text(&c["arguments"])?)?)
                     })().unwrap_or_else(|e| json!({"error":format!("{e:#}")}));
+                    audit(json!({"kind":"sam","round":round,"name":c["name"],"arguments":c["arguments"],"ok":result["error"].is_null() && result["records"].is_array(),"record_count":result["records"].as_array().map(|v|v.len()),"elapsed_ms":tool_started.elapsed().as_millis() as u64,"error":result["error"]}))?;
                     json!({"type":"function_call_output","call_id":c["call_id"],"output":result.to_string()})
                 },
                 _ => continue,
             };
+            if kind=="video_read_call"{
+                audit(json!({"kind":"video_read","round":round,"start":c["start_seconds"],"end":c["end_seconds"],"options":c["frames"],"frame_count":result["output"]["frames"].as_array().map(|v|v.len()),"has_audio":result["output"]["audio"].is_object(),"ok":result["output"].is_object(),"elapsed_ms":tool_started.elapsed().as_millis() as u64}))?;
+            }
             eprintln!("fulfilled {kind}"); outputs.push(result);
         }
         if outputs.is_empty() {
@@ -160,7 +200,11 @@ fn main() -> Result<()> {
         input = json!(outputs);
     }
     if let Some(id) = &sam.file_id {
-        eprintln!("Meta upload: {id} (delete when no longer needed)");
+        if let Ok(key)=env::var("MODEL_API_KEY"){
+            if client.delete(format!("https://api.meta.ai/v1/files/{id}")).bearer_auth(key).timeout(Duration::from_secs(30)).send().and_then(|r|r.error_for_status()).is_err(){
+                eprintln!("Warning: Meta upload {id} could not be deleted");
+            }
+        }
     }
     Ok(())
 }
