@@ -1,6 +1,6 @@
 # Astra + SAM 3.1
 
-Rust Responses API orchestration, native client-executed video_read and SAM 3.1. No Python runtime dependency. FFmpeg/FFprobe decode media; Rust implements timestamp sampling, image transforms, audio alignment and hosted differential tests. libjpeg supplies JPEG quality-80 encoding. SAM uses Meta's Node.js parser.
+Rust Responses API orchestration, native client-executed video_read and SAM 3.1. No Python runtime dependency. FFmpeg/FFprobe decode media; Rust implements timestamp sampling, image transforms, audio alignment and hosted differential tests. Production video reads now return lossless RGB PNG via the hosted-calibrated FFmpeg bicubic path. libjpeg remains only for the original Python-reference profile. SAM uses Meta's Node.js parser.
 
 ## Build and use
 
@@ -15,6 +15,12 @@ Set OPENAI_API_KEY in your environment; set MODEL_API_KEY only if using SAM. Do 
     SAM_ENABLED=0 cargo run --release -- video.mp4 'Describe the ball trajectory.'
     SAM_ENABLED=1 cargo run --release -- video.mp4 'Describe the ball trajectory.'
 
+## Media profiles
+
+`Video::open`, the agent loop, `--media-read`, and `--hosted` default to the hosted-calibrated profile. Direct native-format-to-RGB bicubic scaling is used for uncropped square-pixel video. Display-coordinate crops use RGB first, with SAR correction and rotation before cropping. Frame sampling and PCM timeline logic are unchanged.
+
+`Video::open_reference`, `--media-read-reference`, and `--reference-trace` retain the older JPEG quality 80 / Pillow-style Lanczos pipeline for the frozen Python-reference tests. Do not confuse that regression oracle with the hosted API.
+
 ## Differential validation
 
 The repository includes all 24 frozen Python-reference cases as SHA-256 hashes of the exact JPEG and WAV bytes, together with expected source timestamps, metadata and diagnostic strings. The original archive contained full binary fixtures and base64 payloads. This Git import instead regenerates synthetic media deterministically with tests/generate-fixtures.mjs. All 24 recreated cases were cross-checked against the old Python backend locally before committing. The expected hashes originate from the old frozen oracle, not Rust. Byte-identical encodings imply identical decoded pixels and PCM. Hash checks are intentionally strict; dependency-version differences may fail them. No Python is required to run the suite.
@@ -23,6 +29,8 @@ The suite validates CFR/VFR, exact source frame selection, high FPS, display SAR
 
     cargo test --all-targets -- --nocapture
     node tests/generate-fixtures.mjs .
+
+The separate `tests/hosted_calibration.json` freezes 29 decoded RGB outputs from an independent FFmpeg replay of the actual hosted trace (run 49217382318, attempt 2). 24 were exact hosted matches; five crop-only frames were within 51.13 dB or better. Tests check all 29 calibrated hashes and 24 exact hosted hashes, plus the unchanged timing/audio/diagnostic behavior on all original 24 cases, lossless source RGB, and odd-coordinate cropping.
 
 ## Live hosted parity
 
@@ -33,3 +41,7 @@ Pass requires exact frame count/dimensions, source-tick timestamp tolerance, ima
 ## Boundaries
 
 The official client implementation is a reference, not a guarantee of hosted preprocessing parity. The Rust backend does not handle changing coded frame sizes or arbitrary display rotations. SAM 15,000-frame limit and cross-chunk tracking limitations remain. Only use trusted local media. The GitHub Actions logs and TEST_RESULTS.txt distinguish actual tests from unverified live checks. Do not claim hosted equivalence from local tests alone.
+
+### Known audio boundary
+
+The original live trace had two PCM16 samples that differed by one LSB between OpenAI's own full-length and interval reads (RMS 0.011547 on 15,000 samples). Our deterministic audio matched the full-length read. Zero RMS remains the strict hosted acceptance criterion; no per-interval correction or tolerance change was introduced. The calibrated spatial path is empirical and not a guarantee of universal hosted parity, especially for untested codecs, HDR, display transforms or other intervals.

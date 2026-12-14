@@ -1,0 +1,271 @@
+{
+  "provenance": "Independent FFmpeg 7.1.5 replay of live hosted trace from GitHub Actions 49217382318 attempt 2. Per frame: original timestamp, calibrated decoded RGB SHA-256, actual hosted decoded RGB SHA-256, PSNR in dB (null means exact). Five nonexact references are frozen calibrated outputs, not represented as hosted-exact.",
+  "cases": [
+    {
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 3,
+        "modalities": [
+          "frames",
+          "audio"
+        ],
+        "frames": {
+          "fps": 4,
+          "size": {
+            "width": 240,
+            "height": 180
+          }
+        }
+      },
+      "width": 240,
+      "height": 180,
+      "frames": [
+        [
+          0,
+          "49337353677403a26569b3370956f0ca9d2b1844dd76f9043ced54f95357ef94",
+          "49337353677403a26569b3370956f0ca9d2b1844dd76f9043ced54f95357ef94",
+          null
+        ],
+        [
+          0.25,
+          "ec7eb84500777fa444d379565030f722100083098eed96c6828d196fd5878643",
+          "ec7eb84500777fa444d379565030f722100083098eed96c6828d196fd5878643",
+          null
+        ],
+        [
+          0.5,
+          "8c2758b9ae2626f5e34f2b80d0ae7826e1c471780f150be93721770b12747b8f",
+          "8c2758b9ae2626f5e34f2b80d0ae7826e1c471780f150be93721770b12747b8f",
+          null
+        ],
+        [
+          0.75,
+          "e47aee61c0e38eacb5f724248119f095a85eb34d7540e6813c86aab533ce8ce4",
+          "e47aee61c0e38eacb5f724248119f095a85eb34d7540e6813c86aab533ce8ce4",
+          null
+        ],
+        [
+          1,
+          "09308c53fbe179e6a188a721d272a21dec55881a0f28f875ab5c8abf4fff9c99",
+          "09308c53fbe179e6a188a721d272a21dec55881a0f28f875ab5c8abf4fff9c99",
+          null
+        ],
+        [
+          1.25,
+          "9d0bb081a599fb39046c414755a4cbc7ccb62e776e67fba85720cc7d358269f6",
+          "9d0bb081a599fb39046c414755a4cbc7ccb62e776e67fba85720cc7d358269f6",
+          null
+        ],
+        [
+          1.5,
+          "8808db2bb0552ceecd6e17ff1f6a91293d12e3ca4622460a03a85f20d1cf5bf7",
+          "8808db2bb0552ceecd6e17ff1f6a91293d12e3ca4622460a03a85f20d1cf5bf7",
+          null
+        ],
+        [
+          1.75,
+          "f6229d6175747d9397e45f5b82f4a3f29e8d3e6e7755edced911b52ad38c625a",
+          "f6229d6175747d9397e45f5b82f4a3f29e8d3e6e7755edced911b52ad38c625a",
+          null
+        ],
+        [
+          2,
+          "c809e4c774789a2970de30dd163326e1f6a25ce98c2e0e5c64fc7ef9c3b13a3f",
+          "c809e4c774789a2970de30dd163326e1f6a25ce98c2e0e5c64fc7ef9c3b13a3f",
+          null
+        ],
+        [
+          2.25,
+          "21737455ef9097b4ba31a54aab0a7cc085f4ad42c0230713f93a993849c41905",
+          "21737455ef9097b4ba31a54aab0a7cc085f4ad42c0230713f93a993849c41905",
+          null
+        ],
+        [
+          2.5,
+          "4e5930321b96b7a69c3383f71c1408dfcff4065fa79e05e2f1ca7898748ca843",
+          "4e5930321b96b7a69c3383f71c1408dfcff4065fa79e05e2f1ca7898748ca843",
+          null
+        ],
+        [
+          2.75,
+          "f3c0ab296f46a4989c9a95c1f1aa2d85c27c1e6169e79eae443999aab93f936b",
+          "f3c0ab296f46a4989c9a95c1f1aa2d85c27c1e6169e79eae443999aab93f936b",
+          null
+        ]
+      ]
+    },
+    {
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 0.25,
+        "modalities": [
+          "frames",
+          "audio"
+        ],
+        "frames": {
+          "fps": 24,
+          "crop": {
+            "height": 42,
+            "width": 112,
+            "x": 0,
+            "y": 0
+          },
+          "size": {
+            "height": 84,
+            "width": 224
+          }
+        }
+      },
+      "width": 224,
+      "height": 84,
+      "frames": [
+        [
+          0,
+          "6d8c5f1ff2463630cd19de7080e7aee91049d1db987789efb166ddf8205a8205",
+          "6d8c5f1ff2463630cd19de7080e7aee91049d1db987789efb166ddf8205a8205",
+          null
+        ],
+        [
+          0.041666666666666664,
+          "7fb116f2fd12911d69a77e3b20bf6a32a3397a4d776ef17992904b3a35a94ea3",
+          "7fb116f2fd12911d69a77e3b20bf6a32a3397a4d776ef17992904b3a35a94ea3",
+          null
+        ],
+        [
+          0.08333333333333333,
+          "c9105c199fa676cee80db9224ec695837f802bb147056f95027a38beb20f20e1",
+          "c9105c199fa676cee80db9224ec695837f802bb147056f95027a38beb20f20e1",
+          null
+        ],
+        [
+          0.125,
+          "9e10295ec671c41a293293a401ea8c902f7e464f2ccd2f4f3b68a03bd4fbe01a",
+          "9e10295ec671c41a293293a401ea8c902f7e464f2ccd2f4f3b68a03bd4fbe01a",
+          null
+        ],
+        [
+          0.16666666666666666,
+          "3275f0521c886d2e48f9dd17d091ab2a9c97831841544c4116c0da05deb78a76",
+          "3275f0521c886d2e48f9dd17d091ab2a9c97831841544c4116c0da05deb78a76",
+          null
+        ],
+        [
+          0.20833333333333334,
+          "cb035599476f97cfab7bbaec0dc08bd37d6a72ba2232966adeb3daeeb8d97cb8",
+          "cb035599476f97cfab7bbaec0dc08bd37d6a72ba2232966adeb3daeeb8d97cb8",
+          null
+        ]
+      ]
+    },
+    {
+      "call": {
+        "start_seconds": 1.25,
+        "end_seconds": 1.875,
+        "modalities": [
+          "frames",
+          "audio"
+        ],
+        "frames": {
+          "fps": 8,
+          "crop": {
+            "height": 130,
+            "width": 288,
+            "x": 0,
+            "y": 110
+          }
+        }
+      },
+      "width": 288,
+      "height": 130,
+      "frames": [
+        [
+          1.25,
+          "13ea31ad9f526c4d161323422169ad998a68fce76f8389e1b9a7b5064aea6500",
+          "7f17905267b01f454fb7672766e6f86abdbe260b038599fb758d2698bc5c16ef",
+          51.125665
+        ],
+        [
+          1.375,
+          "8b02c3781a1ead99db2a708e3f802df7e18a3d332aba7f8744a2c4a08d5f7a03",
+          "379b97be3848ea982655dfbb283493c8e81a78e8d378e72d634951f61d2e3e33",
+          51.128131
+        ],
+        [
+          1.5,
+          "4a605f392f78daeb210f4344cadb0e2ae12a22aa8ec245c70e7937e8db3269dc",
+          "d3d5a829f28683e77b111f6d2fffdf0952a21183e1a2cbb20e63e13dba913921",
+          51.212445
+        ],
+        [
+          1.625,
+          "dd97232c8b63ab2827d1aedff91b74c83a5c9587ba7ee628757bf54eedf5cc50",
+          "d7403e8b93516b4366c0b4b4f5bec413287dfd3a00f93c999c28330f8c61000f",
+          51.152719
+        ],
+        [
+          1.75,
+          "a517b7bd8e4f8412031e86539d8f73d13afbef37ff691793449eb8a6087e6e2f",
+          "9ab504b23ba3f78c647c59d9351837bad5a39e0338579c9f7cba754cd78c743d",
+          51.127206
+        ]
+      ]
+    },
+    {
+      "call": {
+        "start_seconds": 2.5,
+        "end_seconds": 3,
+        "modalities": [
+          "frames",
+          "audio"
+        ],
+        "frames": {
+          "fps": 12,
+          "size": {
+            "height": 240,
+            "width": 320
+          }
+        }
+      },
+      "width": 320,
+      "height": 240,
+      "frames": [
+        [
+          2.5,
+          "dbb1a47ac270d1c2556d4f31f93a6003571b50ec0c05ac5778b1deebbf18911a",
+          "dbb1a47ac270d1c2556d4f31f93a6003571b50ec0c05ac5778b1deebbf18911a",
+          null
+        ],
+        [
+          2.5833333333333335,
+          "009f2745371ef90f29d98e56c5af2d5675d65d5f73f4bdfa263780279d2147aa",
+          "009f2745371ef90f29d98e56c5af2d5675d65d5f73f4bdfa263780279d2147aa",
+          null
+        ],
+        [
+          2.6666666666666665,
+          "803240f16070e2a51ef7aa03633b9f98c9b9dcacf6561f74b06dcd025650c31e",
+          "803240f16070e2a51ef7aa03633b9f98c9b9dcacf6561f74b06dcd025650c31e",
+          null
+        ],
+        [
+          2.75,
+          "1220befdf41b838dfb8b0554c6246a74de01c0f85c73eb6f429e7e9ba559d8ec",
+          "1220befdf41b838dfb8b0554c6246a74de01c0f85c73eb6f429e7e9ba559d8ec",
+          null
+        ],
+        [
+          2.8333333333333335,
+          "8844102022b6224bcb36b0adfec3a6a17c2dc596f52e422d40f7c396a3f41ce8",
+          "8844102022b6224bcb36b0adfec3a6a17c2dc596f52e422d40f7c396a3f41ce8",
+          null
+        ],
+        [
+          2.9166666666666665,
+          "4eb7f90c586a9ad9df6de190d14caed0210433c9bd65517ce8abde94d60576a3",
+          "4eb7f90c586a9ad9df6de190d14caed0210433c9bd65517ce8abde94d60576a3",
+          null
+        ]
+      ]
+    }
+  ]
+}

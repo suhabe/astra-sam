@@ -37,8 +37,10 @@ jobs:
             exit 0
           fi
           node tests/generate-fixtures.mjs .
-          cargo run --release -- --hosted hosted_fixture.mp4 hosted_trace.json "Inspect frames and audio at several intervals, rates, resolutions, and crops." > hosted-report.json
+          status=0
+          cargo run --release -- --hosted hosted_fixture.mp4 hosted_trace.json "Inspect frames and audio at several intervals, rates, resolutions, and crops." > hosted-report.json || status=$?
           cat hosted-report.json
+          exit "$status"
       - name: Hosted test artifacts
         if: always()
         uses: actions/upload-artifact@v4

@@ -64,7 +64,7 @@ impl Sam<'_> {
 }
 fn main() -> Result<()> {
     let mut a = env::args().skip(1);
-    let first = a.next().context("usage: astra-sam VIDEO QUESTION | --media-read VIDEO CALL_JSON | --metadata VIDEO | --hosted VIDEO TRACE [QUESTION] | --reference-trace VIDEO TRACE")?;
+    let first = a.next().context("usage: astra-sam VIDEO QUESTION | --media-read VIDEO CALL_JSON | --media-read-reference VIDEO CALL_JSON | --metadata VIDEO | --hosted VIDEO TRACE [QUESTION] | --reference-trace VIDEO TRACE")?;
     if first == "--hosted" {
         let video = Video::open(a.next().context("missing video path")?)?;
         let trace = a.next().context("missing trace file")?;
@@ -74,7 +74,7 @@ fn main() -> Result<()> {
         std::process::exit(parity::exit_code(&report));
     }
     if first == "--reference-trace" {
-        let video = Video::open(a.next().context("missing video path")?)?;
+        let video = Video::open_reference(a.next().context("missing video path")?)?;
         let path = a.next().context("missing trace file")?;
         let trace: Value = serde_json::from_slice(&std::fs::read(path)?)?;
         let report = parity::trace_report(&video, &trace, f64::INFINITY, 0.0)?;
@@ -86,8 +86,9 @@ fn main() -> Result<()> {
         println!("{}", json!({"metadata":video.metadata,"timestamps":video.timestamps}));
         return Ok(());
     }
-    if first == "--media-read" {
-        let video = Video::open(a.next().context("missing video path")?)?;
+    if first == "--media-read" || first == "--media-read-reference" {
+        let path=a.next().context("missing video path")?;
+        let video = if first=="--media-read-reference" {Video::open_reference(path)?} else {Video::open(path)?};
         let call: Value = serde_json::from_str(&a.next().context("missing read call JSON")?)?;
         let budget = a.next().map(|x| x.parse::<usize>()).transpose()?.unwrap_or(astra_sam::media::MAX_INLINE);
         println!("{}", video.read_with_budget(&call, budget));

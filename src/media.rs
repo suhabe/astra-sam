@@ -9,6 +9,7 @@ use num_traits::{ToPrimitive,Zero};
 use serde_json::{json,Value};
 use std::{io::{BufRead,BufReader,Read,Seek,SeekFrom},path::Path,process::{Child,Command,Stdio}};
 use crate::pixels::{self,Rgb,Filter,MAX_PIXELS};
+use image::ImageEncoder;
 
 pub const MAX_INLINE:usize=512*1024*1024-1;
 const MAX_MEDIA:usize=50*1024*1024;
@@ -53,15 +54,32 @@ fn round_ratio(r:&Rat)->Result<usize>{
     (q+BigInt::from(if add {1}else{0})).to_usize().context("dimension overflow")
 }
 
+/// The production profile is calibrated against real hosted video_read output.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MediaProfile {
+    HostedCalibrated,
+    PythonReference,
+}
+
 pub struct Video{
     pub path:String,pub metadata:Value,pub timestamps:Vec<f64>,
     pub tick:Rat,
     stamps:Vec<Rat>,origin:Rat,duration:f64,
     video_index:usize,audio_index:Option<usize>,
     coded:(usize,usize),unrotated:(usize,usize),rotation:i64,variable_size:bool,
+    profile: MediaProfile,
 }
 impl Video{
+    /// Production reader: lossless RGB PNG, FFmpeg bicubic scaling.
     pub fn open(path:String)->Result<Self>{
+        Self::open_with_profile(path, MediaProfile::HostedCalibrated)
+    }
+    /// Preserve the original published-client-style pipeline for ablation and
+    /// the immutable JPEG/WAV reference regression suite.
+    pub fn open_reference(path:String)->Result<Self>{
+        Self::open_with_profile(path, MediaProfile::PythonReference)
+    }
+    pub fn open_with_profile(path:String,profile:MediaProfile)->Result<Self>{
         let path=Path::new(&path).canonicalize()?;
         ensure!(path.is_file(),"Choose an existing local video file.");
         let path=path.to_str().context("non-UTF8 source path")?.to_owned();
@@ -93,7 +111,7 @@ impl Video{
         ensure!(unrotated.0<=MAX_PIXELS/unrotated.1,"display dimensions too large");
         let (width,height)=if rotation%180==0{unrotated}else{(unrotated.1,unrotated.0)};
         let metadata=json!({"duration_seconds":duration,"width":width,"height":height,"source_fps":as_float(&rate)?,"has_audio":!audios.is_empty()});
-        Ok(Self{path,metadata,timestamps,tick,stamps,origin,duration,video_index,audio_index,coded,unrotated,rotation,variable_size})
+        Ok(Self{path,metadata,timestamps,tick,stamps,origin,duration,video_index,audio_index,coded,unrotated,rotation,variable_size,profile})
     }
     fn ffmpeg()->Command{let mut c=Command::new("ffmpeg");c.args(["-hide_banner","-nostdin","-protocol_whitelist","file,pipe"]);c}
     pub fn read(&self,call:&Value)->Result<Value>{Ok(self.read_with_budget(call,MAX_INLINE))}
@@ -138,19 +156,62 @@ impl Video{
         let last=selected.last().unwrap().0;
         let err=tempfile::tempfile()?;
         let mut cmd=Self::ffmpeg();
-        cmd.args(["-v","error","-noautorotate","-i",&self.path,"-map",&format!("0:{}",self.video_index),"-an","-sn","-dn","-fps_mode","passthrough","-frames:v",&(last+1).to_string(),"-threads","1","-c:v","rawvideo","-pix_fmt","rgb24","-f","rawvideo","pipe:1"]).stdout(Stdio::piped()).stderr(Stdio::from(err));
+        cmd.args(["-v","error","-noautorotate","-i",&self.path,"-map",&format!("0:{}",self.video_index),"-an","-sn","-dn"]);
+        let calibrated=self.profile==MediaProfile::HostedCalibrated;
+        // Keep the exact rational source-frame sampler unchanged. FFmpeg's
+        // filters are purely spatial and preserve frame ordering/count.
+        let (fw,fh)=if calibrated {
+            let mut filters:Vec<String>=Vec::new();
+            // For display-coordinate crops, rotation, or non-square pixels,
+            // first convert to RGB so crop boundaries never round to chroma
+            // subsampling units. For uncropped square-pixel sources, keep
+            // the direct native-format -> scaled RGB path observed in the
+            // hosted trace.
+            if !crop.is_null() || self.unrotated!=self.coded || self.rotation!=0 {
+                filters.push("format=rgb24".into());
+                if self.unrotated!=self.coded {
+                    filters.push(format!("scale={}:{}:flags=bilinear",self.unrotated.0,self.unrotated.1));
+                }
+                match self.rotation {
+                    0=>{},
+                    90=>filters.push("transpose=cclock".into()),
+                    180=>{filters.push("hflip".into());filters.push("vflip".into());},
+                    270=>filters.push("transpose=clock".into()),
+                    _=>return diagnostic(DECODE),
+                }
+                if !crop.is_null(){
+                    filters.push(format!("crop={w}:{h}:{x}:{y}:exact=1"));
+                }
+            }
+            // Retain scale even for identity size: this is the calibrated
+            // FFmpeg filter sequence used in the independent trace replay.
+            filters.push(format!("scale={ow}:{oh}:flags=bicubic"));
+            filters.push("format=rgb24".into());
+            cmd.args(["-vf",&filters.join(",")]);
+            (ow,oh)
+        } else {self.coded};
+        cmd.args(["-fps_mode","passthrough","-frames:v",&(last+1).to_string(),"-threads","1","-c:v","rawvideo","-pix_fmt","rgb24","-f","rawvideo","pipe:1"]).stdout(Stdio::piped()).stderr(Stdio::from(err));
         let mut child=KillChild(cmd.spawn()?);
         let mut stdout=child.0.stdout.take().context("missing decoder pipe")?;
-        let nbytes=self.coded.0*self.coded.1*3;
+        let nbytes=fw*fh*3;
         let mut raw=vec![0;nbytes];let mut result=Vec::with_capacity(selected.len());let mut iter=selected.into_iter().peekable();
         for i in 0..=last{
             stdout.read_exact(&mut raw)?;
             if iter.peek().map(|x|x.0)!=Some(i){continue;}
             let (_,stamp)=iter.next().unwrap();
-            let im=Rgb::new(self.coded.0,self.coded.1,raw.clone())?.resize(self.unrotated.0,self.unrotated.1,Filter::Bilinear)?.rotate(self.rotation)?.crop(x,y,w,h)?.resize(ow,oh,Filter::Lanczos)?;
-            let encoded=pixels::jpeg(&im)?;
+            let (mime,encoded)=if calibrated {
+                // Lossless encoding: the decoded RGB bytes, not the PNG
+                // compression level, define visual parity.
+                let mut png=Vec::new();
+                image::codecs::png::PngEncoder::new(&mut png).write_image(
+                    &raw,ow.try_into()?,oh.try_into()?,image::ExtendedColorType::Rgb8)?;
+                ("image/png",png)
+            } else {
+                let im=Rgb::new(self.coded.0,self.coded.1,raw.clone())?.resize(self.unrotated.0,self.unrotated.1,Filter::Bilinear)?.rotate(self.rotation)?.crop(x,y,w,h)?.resize(ow,oh,Filter::Lanczos)?;
+                ("image/jpeg",pixels::jpeg(&im)?)
+            };
             if encoded.len()>MAX_MEDIA{return diagnostic("An image exceeds 50 MiB. Try smaller frames.");}
-            let data=data_url("image/jpeg",&encoded);
+            let data=data_url(mime,&encoded);
             *remaining=remaining.checked_sub(data.len()).ok_or(Diagnostic(TOO_LARGE))?;
             result.push(json!({"timestamp_seconds":stamp,"image_url":data}));
         }

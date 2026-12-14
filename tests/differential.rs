@@ -24,7 +24,7 @@ fn oracle() -> Value {
 }
 
 fn open(case: &Value) -> Video {
-    Video::open(fixture_dir().join(case["video"].as_str().unwrap())
+    Video::open_reference(fixture_dir().join(case["video"].as_str().unwrap())
         .to_str().unwrap().to_owned()).unwrap()
 }
 
@@ -101,7 +101,7 @@ fn compiled_cli_matches_library() {
     let case = &o["cases"][0];
     let video = open(case);
     let out = Command::new(env!("CARGO_BIN_EXE_astra-sam"))
-        .args(["--media-read", &video.path, &case["call"].to_string()]).output().unwrap();
+        .args(["--media-read-reference", &video.path, &case["call"].to_string()]).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let actual: Value = serde_json::from_slice(&out.stdout).unwrap();
     check_payload(case, &actual);
@@ -125,4 +125,102 @@ fn hosted_trace_replay_and_missing_payload() {
     assert_eq!(trace_report(&video,&trace,40.0,0.0).unwrap()["status"], "inconclusive");
     trace["output"].as_array_mut().unwrap().pop();
     assert_eq!(trace_report(&video,&trace,40.0,0.0).unwrap()["status"], "inconclusive");
+}
+
+
+fn png_rgb(frame:&Value)->image::RgbImage {
+    let url=frame["image_url"].as_str().expect("missing image");
+    let data=STANDARD.decode(url.strip_prefix("data:image/png;base64,").expect("production reader must return PNG")).unwrap();
+    image::load_from_memory_with_format(&data,image::ImageFormat::Png).unwrap().to_rgb8()
+}
+
+#[test]
+fn calibrated_hosted_trace_frozen_rgb() {
+    let oracle:Value=serde_json::from_str(include_str!("hosted_calibration.json")).unwrap();
+    let video=Video::open(fixture_dir().join("hosted_fixture.mp4").to_str().unwrap().to_owned()).unwrap();
+    let (mut count,mut exact)=(0,0);
+    for case in oracle["cases"].as_array().unwrap(){
+        let actual=video.read(&case["call"]).unwrap();
+        let frames=actual["frames"].as_array().expect("expected calibrated frames");
+        let expected=case["frames"].as_array().unwrap();
+        assert_eq!(frames.len(),expected.len(),"call {}",case["call"]);
+        for (a,b) in expected.iter().zip(frames){
+            let ts=b["timestamp_seconds"].as_f64().unwrap();
+            assert!((a[0].as_f64().unwrap()-ts).abs()<=1e-12,"timestamp {ts}");
+            let im=png_rgb(b);
+            assert_eq!(im.dimensions(),(case["width"].as_u64().unwrap() as u32,case["height"].as_u64().unwrap() as u32));
+            let hash=format!("{:x}",Sha256::digest(im.as_raw()));
+            assert_eq!(hash,a[1].as_str().unwrap(),"calibrated RGB at {ts}");
+            if a[3].is_null(){
+                assert_eq!(hash,a[2].as_str().unwrap(),"actual hosted RGB at {ts}");
+                exact+=1;
+            } else {
+                // The calibrated hash is independently cross-checked against
+                // the original hosted PNG. It is NOT a hosted-exact hash.
+                assert!(a[3].as_f64().unwrap()>=40.0);
+                assert_ne!(a[1],a[2]);
+            }
+            count+=1;
+        }
+    }
+    assert_eq!((count,exact),(29,24));
+    println!("29/29 frozen calibrated RGB matches; 24/29 exact captured hosted RGB matches");
+}
+
+#[test]
+fn calibrated_profile_preserves_timestamps_audio_and_errors(){
+    let oracle=oracle();
+    for case in oracle["cases"].as_array().unwrap(){
+        let name=case["name"].as_str().unwrap();
+        let video=Video::open(fixture_dir().join(case["video"].as_str().unwrap()).to_str().unwrap().to_owned()).unwrap();
+        let budget=case["budget"].as_u64().map(|x|x as usize).unwrap_or(MAX_INLINE);
+        let actual=video.read_with_budget(&case["call"],budget);
+        let expected=&case["expected"];
+        if expected.is_string(){
+            assert_eq!(&actual,expected,"{name}");
+            continue;
+        }
+        assert!(actual.is_object(),"{name}: {actual}");
+        assert_eq!(actual.as_object().unwrap().len(),expected.as_object().unwrap().len(),"{name}: modalities");
+        assert_eq!(actual["audio"].is_null(),expected["audio"].is_null(),"{name}: audio presence");
+        assert_eq!(actual["frames"].is_null(),expected["frames"].is_null(),"{name}: frame presence");
+        if let Some(a)=expected["audio"].as_array(){
+            assert!((a[0].as_f64().unwrap()-actual["audio"]["start_seconds"].as_f64().unwrap()).abs()<=1e-12);
+            assert_eq!(digest(&actual["audio"]["audio_url"],"data:audio/wav;base64,"),a[1].as_str().unwrap(),"{name}: audio bytes");
+        }
+        if let Some(a)=expected["frames"].as_array(){
+            let b=actual["frames"].as_array().unwrap();
+            assert_eq!(a.len(),b.len(),"{name}: frame count");
+            let opts=&case["call"]["frames"];
+            let w=opts["size"]["width"].as_u64().or_else(||opts["crop"]["width"].as_u64()).unwrap_or(video.metadata["width"].as_u64().unwrap()) as u32;
+            let h=opts["size"]["height"].as_u64().or_else(||opts["crop"]["height"].as_u64()).unwrap_or(video.metadata["height"].as_u64().unwrap()) as u32;
+            for (x,y) in a.iter().zip(b){
+                assert!((x[0].as_f64().unwrap()-y["timestamp_seconds"].as_f64().unwrap()).abs()<=1e-12,"{name}: timestamp");
+                assert_eq!(png_rgb(y).dimensions(),(w,h),"{name}: PNG size");
+            }
+        }
+    }
+    println!("24/24 calibrated profile timing/audio/diagnostic/shape cases passed");
+}
+
+#[test]
+fn calibrated_cli_and_odd_display_crop(){
+    let video=Video::open(fixture_dir().join("tests/fixtures/cfr.mov").to_str().unwrap().to_owned()).unwrap();
+    let call=json!({"start_seconds":0,"end_seconds":0.25,"modalities":["frames"],"frames":{"fps":4}});
+    let full=video.read(&call).unwrap();
+    let img=png_rgb(&full["frames"][0]);
+    // Verify the lossless RGB representation against the synthetic source,
+    // independent of any previous reader or hosted hash.
+    for (x,y,p) in img.enumerate_pixels(){
+        assert_eq!(p.0,[((x*3)%256) as u8,((y*5)%256) as u8,((x+y)%256) as u8]);
+    }
+    let mut cropped=call.clone();
+    cropped["frames"]["crop"]=json!({"x":3,"y":5,"width":17,"height":13});
+    let actual=video.read(&cropped).unwrap();
+    let pixels=png_rgb(&actual["frames"][0]);
+    let expected=image::imageops::crop_imm(&img,3,5,17,13).to_image();
+    assert_eq!(pixels,expected);
+    let out=Command::new(env!("CARGO_BIN_EXE_astra-sam")).args(["--media-read",&video.path,&cropped.to_string()]).output().unwrap();
+    assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
+    assert_eq!(serde_json::from_slice::<Value>(&out.stdout).unwrap(),actual);
 }

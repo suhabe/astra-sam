@@ -18,3 +18,5 @@ Deterministic fixture recreation: all 24 frozen Python read outputs and metadata
 Original expected JPEG/WAV payloads represented by SHA-256 digests; no thresholds relaxed and no candidate-generated expectations.
 Native C codec bridge compiled with -Wall -Wextra -Werror; SAM helper syntax check passed.
 Compiled Rust and hosted checks: see GitHub Actions for actual execution status. No local Rust toolchain or API credentials available.
+
+Hosted calibration (captured run 49217382318 attempt 2): original JPEG reader 82/112 checks pass; 29 image comparisons and one PCM exact comparison fail. Independent FFmpeg PNG/bicubic RGB replay: 29/29 meet 40 dB; 24/29 exact; minimum finite PSNR 51.125665 dB. Audio unchanged; hosted overlapping reads differ by two one-LSB samples. New Rust profile tests and fresh hosted run pending CI. No thresholds changed.
