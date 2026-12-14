@@ -20,3 +20,5 @@ Native C codec bridge compiled with -Wall -Wextra -Werror; SAM helper syntax che
 Compiled Rust and hosted checks: see GitHub Actions for actual execution status. No local Rust toolchain or API credentials available.
 
 Hosted calibration (captured run 49217382318 attempt 2): original JPEG reader 82/112 checks pass; 29 image comparisons and one PCM exact comparison fail. Independent FFmpeg PNG/bicubic RGB replay: 29/29 meet 40 dB; 24/29 exact; minimum finite PSNR 51.125665 dB. Audio unchanged; hosted overlapping reads differ by two one-LSB samples. New Rust profile tests and fresh hosted run pending CI. No thresholds changed.
+
+Temporal calibration: run 49220199082 had 75/90 checks passing (6 wrong source frames causing timestamp and pixel failures, 3 PCM exact failures). Independent source-frame RGB search: all 21 hosted frames identified; corrected sampling + existing spatial path gives 21/21 above 40 dB, 11/21 exact, minimum finite PSNR 49.767818 dB. Inferred hold/floor sampler is implemented; new compiled tests and fresh live validation pending. All existing strict thresholds unchanged.

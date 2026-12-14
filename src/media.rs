@@ -149,7 +149,10 @@ impl Video{
         if ow==0||oh==0{return diagnostic("Choose positive frame dimensions.");}
         if ow>MAX_PIXELS/oh{return diagnostic("The requested dimensions exceed Pillow's image safety limit.");}
         if ow>65_500||oh>65_500{return diagnostic(DECODE);}
-        let selected=choose_frames(&self.stamps,start,end,fps,&self.tick)?;
+        let selected=match self.profile {
+            MediaProfile::HostedCalibrated=>choose_hosted_frames(&self.stamps,start,end,fps,&self.tick)?,
+            MediaProfile::PythonReference=>choose_frames(&self.stamps,start,end,fps,&self.tick)?,
+        };
         if selected.len()>MAX_FRAMES{return diagnostic("The read exceeds 16,384 frames. Try a shorter interval or lower frame rate.");}
         if selected.is_empty(){return diagnostic("No frame falls inside this interval. Try a wider interval.");}
         if self.variable_size{return diagnostic("This FFmpeg backend does not support a changing coded frame size.");}
@@ -158,8 +161,8 @@ impl Video{
         let mut cmd=Self::ffmpeg();
         cmd.args(["-v","error","-noautorotate","-i",&self.path,"-map",&format!("0:{}",self.video_index),"-an","-sn","-dn"]);
         let calibrated=self.profile==MediaProfile::HostedCalibrated;
-        // Keep the exact rational source-frame sampler unchanged. FFmpeg's
-        // filters are purely spatial and preserve frame ordering/count.
+        // Frame identities and reported grid timestamps have already been
+        // selected. FFmpeg's spatial filters preserve source frame ordering.
         let (fw,fh)=if calibrated {
             let mut filters:Vec<String>=Vec::new();
             // For display-coordinate crops, rotation, or non-square pixels,
@@ -254,6 +257,58 @@ fn diagnostic<T>(s:&'static str)->Result<T>{Err(Diagnostic(s).into())}
 struct KillChild(Child);
 impl Drop for KillChild{fn drop(&mut self){let _=self.0.kill();let _=self.0.wait();}}
 
+/// Inferred from actual hosted reads, including 5 FPS and 6 FPS requests
+/// against a 24 FPS H.264 source. The requested time grid and source PTS
+/// are distinct: hold the most recent eligible source frame on each grid
+/// point instead of selecting the next frame. The first grid point is
+/// clamped to the first source frame in the interval if necessary.
+///
+/// Exact rational arithmetic and a half source-tick boundary tolerance
+/// avoid accumulated floating-point drift. For oversampling or VFR gaps,
+/// retain the existing no-duplicate policy (not yet independently verified
+/// against hosted behavior). Jump directly to the next possible grid point
+/// to avoid a loop proportional to a potentially enormous requested FPS.
+fn choose_hosted_frames(stamps:&[Rat],start:f64,end:f64,fps:f64,tick:&Rat)->Result<Vec<(usize,f64)>>{
+    let begin=ratio(&start.to_string())?;
+    let stop=ratio(&end.to_string())?;
+    let rate=ratio(&fps.to_string())?;
+    ensure!(rate>integer(0)&&tick>&integer(0),"invalid fps/time base");
+    let half=tick/integer(2);
+    let mut eligible:Vec<(usize,&Rat)>=Vec::new();
+    for (i,stamp) in stamps.iter().enumerate(){
+        if stamp+&half<begin || as_float(stamp)?>=end {continue;}
+        if eligible.last().is_some_and(|&(_,last)|stamp<=last){continue;}
+        eligible.push((i,stamp));
+    }
+    if eligible.is_empty(){return Ok(Vec::new());}
+    let mut selected=Vec::new();
+    let mut pos=0usize;
+    let mut index=BigInt::zero();
+    loop {
+        let target=&begin+Rat::from_integer(index.clone())/&rate;
+        if target>=stop {break;}
+        // First sample may be earlier than the first available source frame.
+        // For subsequent samples, advance up to the last frame at/before
+        // the target (within half of the source's timestamp tick).
+        while pos+1<eligible.len() && eligible[pos+1].1<=&(&target+&half){
+            pos+=1;
+        }
+        let (source_index,source_pts)=eligible[pos];
+        let stamp=if source_pts>&target{source_pts}else{&target};
+        let t=as_float(stamp)?;
+        if t>=end{break;}
+        selected.push((source_index,t));
+        if selected.len()>MAX_FRAMES || pos+1==eligible.len(){break;}
+        // Earliest grid position at which the next distinct source frame
+        // can be selected. Never repeat an already emitted source frame.
+        let next_pts=eligible[pos+1].1;
+        let next_grid=((next_pts-&half-&begin)*&rate).ceil().to_integer();
+        index=(index+BigInt::from(1)).max(next_grid);
+        pos+=1;
+    }
+    Ok(selected)
+}
+
 fn choose_frames(stamps:&[Rat],start:f64,end:f64,fps:f64,tick:&Rat)->Result<Vec<(usize,f64)>>{
     let begin=ratio(&start.to_string())?;let stop=ratio(&end.to_string())?;let rate=ratio(&fps.to_string())?;
     ensure!(rate>integer(0),"invalid fps");
@@ -280,4 +335,40 @@ fn wav(pcm:&[u8])->Vec<u8>{
     use super::*;
     #[test]fn half_tick(){let pts=[0,333,667,1000].map(|p|Rat::new(p.into(),1000.into()));let selected=choose_frames(&pts,0.,1.1,3.,&Rat::new(1.into(),1000.into())).unwrap();assert_eq!(selected.iter().map(|x|x.0).collect::<Vec<_>>(),vec![0,1,2,3]);}
     #[test]fn exact_decimals(){assert_eq!(ratio("1e-3").unwrap(),Rat::new(1.into(),1000.into()));assert_eq!(ratio("-0.125").unwrap(),Rat::new((-1).into(),8.into()));assert_eq!(round_ratio(&ratio("2.5").unwrap()).unwrap(),2);assert_eq!(round_ratio(&ratio("3.5").unwrap()).unwrap(),4);}
+}
+
+
+#[cfg(test)]
+mod hosted_sampling_tests{
+    use super::*;
+
+    #[test]
+    fn captured_five_fps_grid(){
+        let pts:Vec<_>=(0..72).map(|i|Rat::new(BigInt::from(i),BigInt::from(24))).collect();
+        let tick=Rat::new(1.into(),12288.into());
+        let got=choose_hosted_frames(&pts,2.,3.,5.,&tick).unwrap();
+        assert_eq!(got.iter().map(|x|x.0).collect::<Vec<_>>(),vec![48,52,57,62,67]);
+        for ((_,t),e) in got.iter().zip([2.,2.2,2.4,2.6,2.8]){
+            assert!((t-e).abs()<1e-12);
+        }
+    }
+    #[test]
+    fn captured_unaligned_six_fps_grid(){
+        let pts:Vec<_>=(0..72).map(|i|Rat::new(BigInt::from(i),BigInt::from(24))).collect();
+        let tick=Rat::new(1.into(),12288.into());
+        let got=choose_hosted_frames(&pts,1.4,1.9,6.,&tick).unwrap();
+        assert_eq!(got.iter().map(|x|x.0).collect::<Vec<_>>(),vec![34,37,41]);
+        for ((_,t),e) in got.iter().zip([1.4166829427083332,1.5666666666666667,1.7333333333333332]){
+            assert!((t-e).abs()<=as_float(&tick).unwrap());
+        }
+    }
+    #[test]
+    fn sparse_source_high_rate_does_not_duplicate_or_walk_grid(){
+        let pts=[0,1,5,7].map(|i|Rat::new(BigInt::from(i),4.into()));
+        let tick=Rat::new(1.into(),10000.into());
+        let got=choose_hosted_frames(&pts,0.,2.,1e12,&tick).unwrap();
+        assert_eq!(got.iter().map(|x|x.0).collect::<Vec<_>>(),vec![0,1,2,3]);
+        assert!(got.windows(2).all(|w|w[0].1<w[1].1));
+        assert!(choose_hosted_frames(&pts,0.01,0.02,4.,&tick).unwrap().is_empty());
+    }
 }

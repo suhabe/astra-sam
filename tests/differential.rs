@@ -168,7 +168,7 @@ fn calibrated_hosted_trace_frozen_rgb() {
 }
 
 #[test]
-fn calibrated_profile_preserves_timestamps_audio_and_errors(){
+fn calibrated_profile_preserves_audio_errors_and_grid_timing(){
     let oracle=oracle();
     for case in oracle["cases"].as_array().unwrap(){
         let name=case["name"].as_str().unwrap();
@@ -190,17 +190,27 @@ fn calibrated_profile_preserves_timestamps_audio_and_errors(){
         }
         if let Some(a)=expected["frames"].as_array(){
             let b=actual["frames"].as_array().unwrap();
-            assert_eq!(a.len(),b.len(),"{name}: frame count");
+            // Four cases intentionally differ from the immutable Python
+            // reference oracle. These target-grid expectations were computed
+            // independently from the source PTS and rational request grid.
+            let expected_times:Vec<f64>=match name {
+                "cfr_2"=>vec![0.25,0.6,1.1],
+                "cfr_3"=>vec![0.25,0.5166666666666667,0.75],
+                "compressed_1"=>vec![0.125,0.2159090909090909,0.3068181818181818,0.3977272727272727,0.48863636363636365,0.5795454545454546,0.6704545454545454,0.7613636363636364,0.8522727272727273],
+                "compressed_3"=>vec![1./3.,0.425,0.55,0.675],
+                _=>a.iter().map(|x|x[0].as_f64().unwrap()).collect(),
+            };
+            assert_eq!(expected_times.len(),b.len(),"{name}: frame count");
             let opts=&case["call"]["frames"];
             let w=opts["size"]["width"].as_u64().or_else(||opts["crop"]["width"].as_u64()).unwrap_or(video.metadata["width"].as_u64().unwrap()) as u32;
             let h=opts["size"]["height"].as_u64().or_else(||opts["crop"]["height"].as_u64()).unwrap_or(video.metadata["height"].as_u64().unwrap()) as u32;
-            for (x,y) in a.iter().zip(b){
-                assert!((x[0].as_f64().unwrap()-y["timestamp_seconds"].as_f64().unwrap()).abs()<=1e-12,"{name}: timestamp");
+            for (x,y) in expected_times.iter().zip(b){
+                assert!((x-y["timestamp_seconds"].as_f64().unwrap()).abs()<=1e-12,"{name}: timestamp");
                 assert_eq!(png_rgb(y).dimensions(),(w,h),"{name}: PNG size");
             }
         }
     }
-    println!("24/24 calibrated profile timing/audio/diagnostic/shape cases passed");
+    println!("24/24 calibrated profile grid timing/audio/diagnostic/shape cases passed");
 }
 
 #[test]
@@ -223,4 +233,38 @@ fn calibrated_cli_and_odd_display_crop(){
     let out=Command::new(env!("CARGO_BIN_EXE_astra-sam")).args(["--media-read",&video.path,&cropped.to_string()]).output().unwrap();
     assert!(out.status.success(),"{}",String::from_utf8_lossy(&out.stderr));
     assert_eq!(serde_json::from_slice::<Value>(&out.stdout).unwrap(),actual);
+}
+
+
+#[test]
+fn captured_hosted_grid_and_source_frame_identity(){
+    use num_traits::ToPrimitive;
+    let oracle:Value=serde_json::from_str(include_str!("hosted_temporal.json")).unwrap();
+    let video=Video::open(fixture_dir().join("hosted_fixture.mp4").to_str().unwrap().to_owned()).unwrap();
+    let tolerance=video.tick.to_f64().unwrap()+1e-12;
+    let (mut count,mut exact)=(0,0);
+    for case in oracle["cases"].as_array().unwrap(){
+        let actual=video.read(&case["call"]).unwrap();
+        let frames=actual["frames"].as_array().expect("expected grid frames");
+        let expected=case["frames"].as_array().unwrap();
+        assert_eq!(frames.len(),expected.len(),"{}",case["call"]);
+        for (a,b) in expected.iter().zip(frames){
+            let t=b["timestamp_seconds"].as_f64().unwrap();
+            assert!((a[0].as_f64().unwrap()-t).abs()<=tolerance,"hosted time at source index {}: {t}",a[1]);
+            let im=png_rgb(b);
+            assert_eq!(im.dimensions(),(case["width"].as_u64().unwrap() as u32,case["height"].as_u64().unwrap() as u32));
+            let hash=format!("{:x}",Sha256::digest(im.as_raw()));
+            assert_eq!(hash,a[2].as_str().unwrap(),"source frame {} at grid timestamp {t}",a[1]);
+            if a[4].is_null(){
+                assert_eq!(hash,a[3].as_str().unwrap(),"hosted-exact source frame {}",a[1]);
+                exact+=1;
+            }else{
+                assert!(a[4].as_f64().unwrap()>=40.);
+                assert_ne!(a[2],a[3]);
+            }
+            count+=1;
+        }
+    }
+    assert_eq!((count,exact),(21,11));
+    println!("21/21 captured hosted grid and calibrated RGB comparisons; 11 exact hosted RGB matches");
 }

@@ -17,7 +17,7 @@ Set OPENAI_API_KEY in your environment; set MODEL_API_KEY only if using SAM. Do 
 
 ## Media profiles
 
-`Video::open`, the agent loop, `--media-read`, and `--hosted` default to the hosted-calibrated profile. Direct native-format-to-RGB bicubic scaling is used for uncropped square-pixel video. Display-coordinate crops use RGB first, with SAR correction and rotation before cropping. Frame sampling and PCM timeline logic are unchanged.
+`Video::open`, the agent loop, `--media-read`, and `--hosted` default to the hosted-calibrated profile. Direct native-format-to-RGB bicubic scaling is used for uncropped square-pixel video. Display-coordinate crops use RGB first, with SAR correction and rotation before cropping. The production frame sampler now uses an exact rational requested-time grid and selects the latest eligible source frame at or before each grid point, clamping the initial sample to the first available frame if needed. Grid timestamps and source presentation timestamps are distinct. The PCM timeline logic is unchanged.
 
 `Video::open_reference`, `--media-read-reference`, and `--reference-trace` retain the older JPEG quality 80 / Pillow-style Lanczos pipeline for the frozen Python-reference tests. Do not confuse that regression oracle with the hosted API.
 
@@ -45,3 +45,7 @@ The official client implementation is a reference, not a guarantee of hosted pre
 ### Known audio boundary
 
 The original live trace had two PCM16 samples that differed by one LSB between OpenAI's own full-length and interval reads (RMS 0.011547 on 15,000 samples). Our deterministic audio matched the full-length read. Zero RMS remains the strict hosted acceptance criterion; no per-interval correction or tolerance change was introduced. The calibrated spatial path is empirical and not a guarantee of universal hosted parity, especially for untested codecs, HDR, display transforms or other intervals.
+
+### Temporal calibration (second live trace)
+
+Run 49220199082 exposed six incorrect source-frame selections (5 FPS and 6 FPS requests against a 24 FPS fixture). Exhaustive RGB matching against all source frames identified the floor/hold rule and requested-grid timestamps. The new `tests/hosted_temporal.json` contains all 21 timestamp and decoded RGB references from this trace, including the six previously failing frames. Of the independent FFmpeg replay comparisons, 11 were exact and the lowest finite PSNR was 49.767818 dB. Timestamp tolerance remains one source tick. The original 29-frame spatial and 24-case Python-reference tests are retained. Four calibrated-profile timing cases now test the inferred grid rather than the published client-style timestamps. Duplicate suppression for oversampling and VFR gaps remains an explicit unverified policy; the inferred sampler is not a claim about all hosted codecs or seek behavior. Strict audio equality is unchanged.

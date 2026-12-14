@@ -38,7 +38,7 @@ jobs:
           fi
           node tests/generate-fixtures.mjs .
           status=0
-          cargo run --release -- --hosted hosted_fixture.mp4 hosted_trace.json "Inspect frames and audio at several intervals, rates, resolutions, and crops." > hosted-report.json || status=$?
+          cargo run --release -- --hosted hosted_fixture.mp4 hosted_trace.json "Use video_read to inspect 0-1 seconds at 3 FPS, 2-3 seconds at 5 FPS, 1.4-1.9 seconds at 6 FPS with crop, and at least one additional non-integer-rate or unaligned interval; inspect audio. Describe the content." > hosted-report.json || status=$?
           cat hosted-report.json
           exit "$status"
       - name: Hosted test artifacts
