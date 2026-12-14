@@ -1,0 +1,8 @@
+/target/
+/node_modules/
+.env
+.env.*
+/tests/fixtures/
+/hosted_fixture.mp4
+/hosted_trace.json
+/hosted-report.json

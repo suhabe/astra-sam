@@ -1,0 +1,50 @@
+name: Rust media parity
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  differential:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 25
+    steps:
+      - name: Install reference platform dependencies
+        run: apt-get update && apt-get install -y ca-certificates curl git build-essential pkg-config libssl-dev libjpeg-dev ffmpeg nodejs
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Toolchain and codec versions
+        run: |
+          rustc --version
+          cargo --version
+          ffmpeg -version | head -n 1
+          pkg-config --modversion libjpeg
+          node --version
+      - name: Native bridge and SAM syntax checks
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -fPIC -shared native/jpeg.c -ljpeg -o /tmp/astra-jpeg.so
+          node --check sam.mjs
+      - name: Compiled Rust and frozen differential tests
+        run: cargo test --all-targets -- --nocapture
+      - name: Live hosted differential (if API key is configured)
+        if: github.event_name != 'pull_request'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "NOT RUN: OPENAI_API_KEY repository secret is absent; hosted parity is unverified."
+            exit 0
+          fi
+          node tests/generate-fixtures.mjs .
+          cargo run --release -- --hosted hosted_fixture.mp4 hosted_trace.json "Inspect frames and audio at several intervals, rates, resolutions, and crops." > hosted-report.json
+          cat hosted-report.json
+      - name: Hosted test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hosted-parity
+          path: |
+            hosted_trace.json
+            hosted-report.json
+          if-no-files-found: ignore

@@ -1,0 +1,20 @@
+Actual execution in the authoring environment
+--------------------------------------------
+Python baseline: 31 passed in 6.18s (previous project, pytest tests).
+Native JPEG codec: gcc -std=c11 -Wall -Wextra -Werror -fPIC -shared ... -ljpeg succeeded.
+Native codec comparison: 21/21 image fixtures byte-identical encoded JPEG and exact decoded RGB compared to Pillow quality 80 (7 sizes, 3 patterns).
+Resize arithmetic model: 84/84 comparisons exact against Pillow bilinear/Lanczos (6 input sizes, 7 output sizes, 2 filters). This executed a Python translation of the coefficients/rounding, not Rust.
+Reference freeze: 24 cases generated, 19 media results and 5 diagnostics.
+SAM helper: node --check passed (unchanged from earlier revision).
+Rust build/test: NOT EXECUTED; attempted cargo test --all-targets, shell reported cargo: command not found (exit 127). rustc also unavailable. External toolchain URL could not be resolved.
+Independent official PyAV-client comparison: NOT EXECUTED (PyAV absent).
+Hosted differential: NOT EXECUTED (OPENAI_API_KEY absent; no request sent).
+No claim of Rust end-to-end pass or hosted parity.
+Final strict codec recheck: 21/21 exact JPEG/RGB matches; 21/21 truncated JPEGs rejected.
+
+Repository import cross-checks (current turn)
+Python baseline: 31 passed in 6.12s.
+Deterministic fixture recreation: all 24 frozen Python read outputs and metadata match exactly, including compressed H.264/AAC.
+Original expected JPEG/WAV payloads represented by SHA-256 digests; no thresholds relaxed and no candidate-generated expectations.
+Native C codec bridge compiled with -Wall -Wextra -Werror; SAM helper syntax check passed.
+Compiled Rust and hosted checks: see GitHub Actions for actual execution status. No local Rust toolchain or API credentials available.

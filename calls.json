@@ -1,0 +1,44 @@
+[
+  {
+    "start_seconds": 0,
+    "end_seconds": 1,
+    "modalities": [
+      "frames"
+    ],
+    "frames": {
+      "fps": 4
+    }
+  },
+  {
+    "start_seconds": 0.125,
+    "end_seconds": 0.9,
+    "modalities": [
+      "frames"
+    ],
+    "frames": {
+      "fps": 11,
+      "size": {
+        "width": 128,
+        "height": 72
+      }
+    }
+  },
+  {
+    "start_seconds": 0,
+    "end_seconds": 1,
+    "modalities": [
+      "audio"
+    ]
+  },
+  {
+    "start_seconds": 0.3,
+    "end_seconds": 0.8,
+    "modalities": [
+      "frames",
+      "audio"
+    ],
+    "frames": {
+      "fps": 8
+    }
+  }
+]

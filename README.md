@@ -1,1 +1,35 @@
-# astra-sam
+# Astra + SAM 3.1
+
+Rust Responses API orchestration, native client-executed video_read and SAM 3.1. No Python runtime dependency. FFmpeg/FFprobe decode media; Rust implements timestamp sampling, image transforms, audio alignment and hosted differential tests. libjpeg supplies JPEG quality-80 encoding. SAM uses Meta's Node.js parser.
+
+## Build and use
+
+Install Rust stable, Cargo, a C compiler, libjpeg-dev, pkg-config, libssl-dev, FFmpeg/FFprobe (reference: 7.1.5), and Node.js. Debian 13 is the CI reference platform.
+
+    npm install openai @meta-sam/parser
+    cargo test --all-targets -- --nocapture
+    cargo build --release
+
+Set OPENAI_API_KEY in your environment; set MODEL_API_KEY only if using SAM. Do not commit credentials.
+
+    SAM_ENABLED=0 cargo run --release -- video.mp4 'Describe the ball trajectory.'
+    SAM_ENABLED=1 cargo run --release -- video.mp4 'Describe the ball trajectory.'
+
+## Differential validation
+
+The repository includes all 24 frozen Python-reference cases as SHA-256 hashes of the exact JPEG and WAV bytes, together with expected source timestamps, metadata and diagnostic strings. The original archive contained full binary fixtures and base64 payloads. This Git import instead regenerates synthetic media deterministically with tests/generate-fixtures.mjs. All 24 recreated cases were cross-checked against the old Python backend locally before committing. The expected hashes originate from the old frozen oracle, not Rust. Byte-identical encodings imply identical decoded pixels and PCM. Hash checks are intentionally strict; dependency-version differences may fail them. No Python is required to run the suite.
+
+The suite validates CFR/VFR, exact source frame selection, high FPS, display SAR/rotation, crop/resize, context compression independence, delayed/gapped audio, combined AV, absent audio, invalid crop, media budget, and H.264/AAC. It also tests comparator failures, missing payloads, raw PCM/WAV normalization, and the compiled CLI.
+
+    cargo test --all-targets -- --nocapture
+    node tests/generate-fixtures.mjs .
+
+## Live hosted parity
+
+    cargo run --release -- --hosted hosted_fixture.mp4 hosted_trace.json 'Inspect frames and audio at multiple intervals, resolutions, rates and spatial crops.' > hosted-report.json
+
+Pass requires exact frame count/dimensions, source-tick timestamp tolerance, image PSNR >= 40 dB, exact audio sample count and zero PCM RMS error. Missing reference payloads are inconclusive. Exit codes: 0 pass, 1 fail, 2 inconclusive. The generated test video is synthetic. A captured trace can be replayed without a key by omitting the question. The workflow attempts live comparison only on a non-PR run when OPENAI_API_KEY is configured as a repository secret; absent credentials are explicitly reported as not run.
+
+## Boundaries
+
+The official client implementation is a reference, not a guarantee of hosted preprocessing parity. The Rust backend does not handle changing coded frame sizes or arbitrary display rotations. SAM 15,000-frame limit and cross-chunk tracking limitations remain. Only use trusted local media. The GitHub Actions logs and TEST_RESULTS.txt distinguish actual tests from unverified live checks. Do not claim hosted equivalence from local tests alone.

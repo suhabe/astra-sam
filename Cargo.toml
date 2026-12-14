@@ -1,0 +1,22 @@
+[package]
+name = "astra-sam"
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.85"
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+num-bigint = "0.4"
+num-rational = "0.4"
+num-traits = "0.2"
+reqwest = { version = "0.12", features = ["blocking", "json", "multipart"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+tempfile = "3"
+image = { version = "=0.25.6", default-features = false, features = ["png"] }
+
+[dev-dependencies]
+sha2 = "0.10"
+
+[build-dependencies]
+cc = "1"

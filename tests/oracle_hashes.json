@@ -1,0 +1,892 @@
+{
+  "provenance": "SHA256 of original frozen Python JPEG/WAV payload bytes, not candidate Rust or hosted output; regenerated media matched all 24 original cases locally.",
+  "videos": {
+    "tests/fixtures/cfr.mov": {
+      "metadata": {
+        "duration_seconds": 2,
+        "width": 64,
+        "height": 48,
+        "source_fps": 4,
+        "has_audio": false
+      },
+      "timestamps": [
+        0,
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.25,
+        1.5,
+        1.75
+      ]
+    },
+    "tests/fixtures/vfr.mov": {
+      "metadata": {
+        "duration_seconds": 2,
+        "width": 64,
+        "height": 48,
+        "source_fps": 2.5,
+        "has_audio": false
+      },
+      "timestamps": [
+        0,
+        0.25,
+        0.75,
+        1.5,
+        1.75
+      ]
+    },
+    "tests/fixtures/sar.mov": {
+      "metadata": {
+        "duration_seconds": 2,
+        "width": 96,
+        "height": 48,
+        "source_fps": 4,
+        "has_audio": false
+      },
+      "timestamps": [
+        0,
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.25,
+        1.5,
+        1.75
+      ]
+    },
+    "tests/fixtures/rot.mov": {
+      "metadata": {
+        "duration_seconds": 2,
+        "width": 48,
+        "height": 96,
+        "source_fps": 4,
+        "has_audio": false
+      },
+      "timestamps": [
+        0,
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.25,
+        1.5,
+        1.75
+      ]
+    },
+    "tests/fixtures/delayed.mov": {
+      "metadata": {
+        "duration_seconds": 2,
+        "width": 64,
+        "height": 48,
+        "source_fps": 4,
+        "has_audio": true
+      },
+      "timestamps": [
+        0,
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.25,
+        1.5,
+        1.75
+      ]
+    },
+    "tests/fixtures/gap.mkv": {
+      "metadata": {
+        "duration_seconds": 2,
+        "width": 64,
+        "height": 48,
+        "source_fps": 4,
+        "has_audio": true
+      },
+      "timestamps": [
+        0,
+        0.25,
+        0.5,
+        0.75,
+        1,
+        1.25,
+        1.5,
+        1.75
+      ]
+    },
+    "hosted_fixture.mp4": {
+      "metadata": {
+        "duration_seconds": 3,
+        "width": 320,
+        "height": 240,
+        "source_fps": 24,
+        "has_audio": true
+      },
+      "timestamps": [
+        0,
+        0.041666666666666664,
+        0.08333333333333333,
+        0.125,
+        0.16666666666666666,
+        0.20833333333333334,
+        0.25,
+        0.2916666666666667,
+        0.3333333333333333,
+        0.375,
+        0.4166666666666667,
+        0.4583333333333333,
+        0.5,
+        0.5416666666666666,
+        0.5833333333333334,
+        0.625,
+        0.6666666666666666,
+        0.7083333333333334,
+        0.75,
+        0.7916666666666666,
+        0.8333333333333334,
+        0.875,
+        0.9166666666666666,
+        0.9583333333333334,
+        1,
+        1.0416666666666667,
+        1.0833333333333333,
+        1.125,
+        1.1666666666666667,
+        1.2083333333333333,
+        1.25,
+        1.2916666666666667,
+        1.3333333333333333,
+        1.375,
+        1.4166666666666667,
+        1.4583333333333333,
+        1.5,
+        1.5416666666666667,
+        1.5833333333333333,
+        1.625,
+        1.6666666666666667,
+        1.7083333333333333,
+        1.75,
+        1.7916666666666667,
+        1.8333333333333333,
+        1.875,
+        1.9166666666666667,
+        1.9583333333333333,
+        2,
+        2.0416666666666665,
+        2.0833333333333335,
+        2.125,
+        2.1666666666666665,
+        2.2083333333333335,
+        2.25,
+        2.2916666666666665,
+        2.3333333333333335,
+        2.375,
+        2.4166666666666665,
+        2.4583333333333335,
+        2.5,
+        2.5416666666666665,
+        2.5833333333333335,
+        2.625,
+        2.6666666666666665,
+        2.7083333333333335,
+        2.75,
+        2.7916666666666665,
+        2.8333333333333335,
+        2.875,
+        2.9166666666666665,
+        2.9583333333333335
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "cfr_0",
+      "video": "tests/fixtures/cfr.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 2,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 4
+        },
+        "compression": 0.05
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0,
+            "307e0bedd51e67e1f46a12ee4fd1d5a9d053761d286ae2d831b1db7538d1f1ad"
+          ],
+          [
+            0.25,
+            "b9356c0394e8833fc278b40c4097f7ce9d0d4698db7423b0ac7389c3dd22b16c"
+          ],
+          [
+            0.5,
+            "9ef0fa9e5287fbe711a46b37dbeb745af3da1585de6f69857b57ab556e6d028c"
+          ],
+          [
+            0.75,
+            "3c3ff095eda9c75e5dfa9506a45b1f7619941b71eaf1543052f6ab9d95a96c77"
+          ],
+          [
+            1,
+            "4c9d6f3cc54a619c551c2872bfc4c2647e1f3699140c054f208f9bf6e9791780"
+          ],
+          [
+            1.25,
+            "0e2d55fea0045746b48f93e0208d1e8b820d71ef9b0e2699c4ce80337edff1d7"
+          ],
+          [
+            1.5,
+            "f1250d615c2c9d28916f980b4d5dc6e65788dd0c926bc436890cac87eb63a3bb"
+          ],
+          [
+            1.75,
+            "3219f555184bfab8eea90c582f1001a7ec2acd39b43529eb69223f2f759532f2"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "cfr_1",
+      "video": "tests/fixtures/cfr.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 2,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 2
+        },
+        "compression": 0.05
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0,
+            "307e0bedd51e67e1f46a12ee4fd1d5a9d053761d286ae2d831b1db7538d1f1ad"
+          ],
+          [
+            0.5,
+            "9ef0fa9e5287fbe711a46b37dbeb745af3da1585de6f69857b57ab556e6d028c"
+          ],
+          [
+            1,
+            "4c9d6f3cc54a619c551c2872bfc4c2647e1f3699140c054f208f9bf6e9791780"
+          ],
+          [
+            1.5,
+            "f1250d615c2c9d28916f980b4d5dc6e65788dd0c926bc436890cac87eb63a3bb"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "cfr_2",
+      "video": "tests/fixtures/cfr.mov",
+      "call": {
+        "start_seconds": 0.1,
+        "end_seconds": 1.2,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 2
+        },
+        "compression": 0.05
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0.25,
+            "b9356c0394e8833fc278b40c4097f7ce9d0d4698db7423b0ac7389c3dd22b16c"
+          ],
+          [
+            0.75,
+            "3c3ff095eda9c75e5dfa9506a45b1f7619941b71eaf1543052f6ab9d95a96c77"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "cfr_3",
+      "video": "tests/fixtures/cfr.mov",
+      "call": {
+        "start_seconds": 0.25,
+        "end_seconds": 1,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 30
+        },
+        "compression": 0.05
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0.25,
+            "b9356c0394e8833fc278b40c4097f7ce9d0d4698db7423b0ac7389c3dd22b16c"
+          ],
+          [
+            0.5,
+            "9ef0fa9e5287fbe711a46b37dbeb745af3da1585de6f69857b57ab556e6d028c"
+          ],
+          [
+            0.75,
+            "3c3ff095eda9c75e5dfa9506a45b1f7619941b71eaf1543052f6ab9d95a96c77"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "cfr_4",
+      "video": "tests/fixtures/cfr.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 0.25,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 60
+        },
+        "compression": 0.05
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0,
+            "307e0bedd51e67e1f46a12ee4fd1d5a9d053761d286ae2d831b1db7538d1f1ad"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "vfr",
+      "video": "tests/fixtures/vfr.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 2,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 4
+        },
+        "compression": 0.05
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0,
+            "307e0bedd51e67e1f46a12ee4fd1d5a9d053761d286ae2d831b1db7538d1f1ad"
+          ],
+          [
+            0.25,
+            "b9356c0394e8833fc278b40c4097f7ce9d0d4698db7423b0ac7389c3dd22b16c"
+          ],
+          [
+            0.75,
+            "3c3ff095eda9c75e5dfa9506a45b1f7619941b71eaf1543052f6ab9d95a96c77"
+          ],
+          [
+            1.5,
+            "f1250d615c2c9d28916f980b4d5dc6e65788dd0c926bc436890cac87eb63a3bb"
+          ],
+          [
+            1.75,
+            "3219f555184bfab8eea90c582f1001a7ec2acd39b43529eb69223f2f759532f2"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sar_crop_resize",
+      "video": "tests/fixtures/sar.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 0.25,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 4,
+          "crop": {
+            "x": 5,
+            "y": 7,
+            "width": 43,
+            "height": 27
+          },
+          "size": {
+            "width": 19,
+            "height": 13
+          }
+        },
+        "compression": 0.05
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0,
+            "70b60d2fd7266f63f1707ae9d5847b12ba2458033d65c38c8d3a784d75acc928"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "rotate_crop_resize",
+      "video": "tests/fixtures/rot.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 0.25,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 4,
+          "crop": {
+            "x": 3,
+            "y": 4,
+            "width": 31,
+            "height": 47
+          },
+          "size": {
+            "width": 23,
+            "height": 17
+          }
+        },
+        "compression": 0.05
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0,
+            "e605cd2ee23db3960700e2e398a4634b1d5b294a0092c75c06a67382f7ef1635"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "compression_0",
+      "video": "tests/fixtures/cfr.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 0.5,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 4
+        },
+        "compression": 0
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0,
+            "307e0bedd51e67e1f46a12ee4fd1d5a9d053761d286ae2d831b1db7538d1f1ad"
+          ],
+          [
+            0.25,
+            "b9356c0394e8833fc278b40c4097f7ce9d0d4698db7423b0ac7389c3dd22b16c"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "compression_0.9",
+      "video": "tests/fixtures/cfr.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 0.5,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 4
+        },
+        "compression": 0.9
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0,
+            "307e0bedd51e67e1f46a12ee4fd1d5a9d053761d286ae2d831b1db7538d1f1ad"
+          ],
+          [
+            0.25,
+            "b9356c0394e8833fc278b40c4097f7ce9d0d4698db7423b0ac7389c3dd22b16c"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "delayed_audio",
+      "video": "tests/fixtures/delayed.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 2,
+        "modalities": [
+          "audio"
+        ]
+      },
+      "budget": null,
+      "expected": {
+        "audio": [
+          0,
+          "c49fa4356cb3c6e8578ce907321d886d9fafb42aeec309f2c43609a965ca813a"
+        ]
+      }
+    },
+    {
+      "name": "audio_slice",
+      "video": "tests/fixtures/delayed.mov",
+      "call": {
+        "start_seconds": 0.625,
+        "end_seconds": 1.125,
+        "modalities": [
+          "audio"
+        ]
+      },
+      "budget": null,
+      "expected": {
+        "audio": [
+          0.625,
+          "3a7e11b25d7d2a10fb609c5bdf40381d8397a692b3d8c5454ba1aa8b05a1a9f6"
+        ]
+      }
+    },
+    {
+      "name": "av",
+      "video": "tests/fixtures/delayed.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 0.75,
+        "modalities": [
+          "frames",
+          "audio"
+        ],
+        "frames": {
+          "fps": 4
+        },
+        "compression": 0.05
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0,
+            "307e0bedd51e67e1f46a12ee4fd1d5a9d053761d286ae2d831b1db7538d1f1ad"
+          ],
+          [
+            0.25,
+            "b9356c0394e8833fc278b40c4097f7ce9d0d4698db7423b0ac7389c3dd22b16c"
+          ],
+          [
+            0.5,
+            "9ef0fa9e5287fbe711a46b37dbeb745af3da1585de6f69857b57ab556e6d028c"
+          ]
+        ],
+        "audio": [
+          0,
+          "b201fec880740ec0c8916fbe588eabf3c49bc04c61fbe24b2419ba0462a88183"
+        ]
+      }
+    },
+    {
+      "name": "silent_av",
+      "video": "tests/fixtures/cfr.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 0.5,
+        "modalities": [
+          "frames",
+          "audio"
+        ],
+        "frames": {
+          "fps": 4
+        },
+        "compression": 0.05
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0,
+            "307e0bedd51e67e1f46a12ee4fd1d5a9d053761d286ae2d831b1db7538d1f1ad"
+          ],
+          [
+            0.25,
+            "b9356c0394e8833fc278b40c4097f7ce9d0d4698db7423b0ac7389c3dd22b16c"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "silent_audio",
+      "video": "tests/fixtures/cfr.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 2,
+        "modalities": [
+          "audio"
+        ]
+      },
+      "budget": null,
+      "expected": "This video has no audio track."
+    },
+    {
+      "name": "no_frame",
+      "video": "tests/fixtures/cfr.mov",
+      "call": {
+        "start_seconds": 0.01,
+        "end_seconds": 0.02,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 4
+        },
+        "compression": 0.05
+      },
+      "budget": null,
+      "expected": "No frame falls inside this interval. Try a wider interval."
+    },
+    {
+      "name": "budget",
+      "video": "tests/fixtures/delayed.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 2,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 4
+        },
+        "compression": 0.05
+      },
+      "budget": 1,
+      "expected": "This read would exceed the inline media limit. Try a shorter interval or smaller frames."
+    },
+    {
+      "name": "short_audio",
+      "video": "tests/fixtures/delayed.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 0.001,
+        "modalities": [
+          "audio"
+        ]
+      },
+      "budget": null,
+      "expected": "Request at least 12.5 milliseconds of audio."
+    },
+    {
+      "name": "invalid_crop",
+      "video": "tests/fixtures/delayed.mov",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 0.25,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 4,
+          "crop": {
+            "x": 63,
+            "y": 0,
+            "width": 2,
+            "height": 1
+          }
+        },
+        "compression": 0.05
+      },
+      "budget": null,
+      "expected": "Choose a crop inside the display dimensions."
+    },
+    {
+      "name": "audio_gap",
+      "video": "tests/fixtures/gap.mkv",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 1,
+        "modalities": [
+          "audio"
+        ]
+      },
+      "budget": null,
+      "expected": {
+        "audio": [
+          0,
+          "5a6ee670fba614e877654e9a427acc323eee0a6afc84f3ec2498d6f6dbaace8c"
+        ]
+      }
+    },
+    {
+      "name": "compressed_0",
+      "video": "hosted_fixture.mp4",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 1,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 4
+        }
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0,
+            "eb6e6f7c64a4a56ae8c78e52698fe778fb94267fdc530adabe39c5bbbcd7a9df"
+          ],
+          [
+            0.25,
+            "4cd13ecf31ce63730eb34a500efe8ccc3156e7ccf3921dbf18d962372369b400"
+          ],
+          [
+            0.5,
+            "167415b20bff76abb64b99192d1b232ac455e406353d0836016e13586d60a326"
+          ],
+          [
+            0.75,
+            "9501d3df4aad6c5ff553650d249c665b3dcbdf9435fd1429f01d31a608529aaa"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "compressed_1",
+      "video": "hosted_fixture.mp4",
+      "call": {
+        "start_seconds": 0.125,
+        "end_seconds": 0.9,
+        "modalities": [
+          "frames"
+        ],
+        "frames": {
+          "fps": 11,
+          "size": {
+            "width": 128,
+            "height": 72
+          }
+        }
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0.125,
+            "4643dca413d019910b6d5557b8ee091ff5107a5e674b143bdd156c5e61968ed1"
+          ],
+          [
+            0.25,
+            "5b11dd2248547538d41b630e6ade4b034435dd009a2191499b94b3f3a1c133fa"
+          ],
+          [
+            0.3333333333333333,
+            "16cc1b604d39edd6721fd108c91dcfc265e4f8f3344721a6b1bd71e4ea562c8b"
+          ],
+          [
+            0.4166666666666667,
+            "699f8d6a0292880cde0afc193f3192fb28a9e1b1ce5991c32a9809d11695f958"
+          ],
+          [
+            0.5,
+            "8e5b297c4a44719efc84933ada97db1701b59e39494f74ad57a7796797d740d0"
+          ],
+          [
+            0.5833333333333334,
+            "59f1ad0a84a974d036539be290f3043a458e2f2d9abcf1d9c0d2868b37e249c4"
+          ],
+          [
+            0.7083333333333334,
+            "e25a7d00032c3df06ddc7429fcf3a6f461b7a77dda3ab7786c9cc35aff48ef42"
+          ],
+          [
+            0.7916666666666666,
+            "79ef50c269b6c489ca9c1d9fc1651a711243faf4ab6f41438396715d1734fb5a"
+          ],
+          [
+            0.875,
+            "1d6431243a967996d1f5a576cc874ebed7c19291916ae7b7085207fc3970d412"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "compressed_2",
+      "video": "hosted_fixture.mp4",
+      "call": {
+        "start_seconds": 0,
+        "end_seconds": 1,
+        "modalities": [
+          "audio"
+        ]
+      },
+      "budget": null,
+      "expected": {
+        "audio": [
+          0,
+          "b5d2c177e6aedec8ef15f081ff49da1f05a19b64da61daf6df9f28ffe9ccef4c"
+        ]
+      }
+    },
+    {
+      "name": "compressed_3",
+      "video": "hosted_fixture.mp4",
+      "call": {
+        "start_seconds": 0.3,
+        "end_seconds": 0.8,
+        "modalities": [
+          "frames",
+          "audio"
+        ],
+        "frames": {
+          "fps": 8
+        }
+      },
+      "budget": null,
+      "expected": {
+        "frames": [
+          [
+            0.3333333333333333,
+            "5df514ea3b6feed7173599d7a189ce2d16f98e46e5c231c0055e78ec22e8317c"
+          ],
+          [
+            0.4583333333333333,
+            "1309e1476dc19b998caffcac03229cfae645646e87b85780c04402d9214cea4a"
+          ],
+          [
+            0.5833333333333334,
+            "a19b332764b294a1930adf5bca0bfaae333b9c04a96e76c67ebe3a65bdd1f0c5"
+          ],
+          [
+            0.7083333333333334,
+            "8b25cbef0dd292f4b46909a12b611d9a4bbb317009e0a31964266a4cb4c46a03"
+          ]
+        ],
+        "audio": [
+          0.3,
+          "0f7d9f1e0789a82430b1282114e68328093304e8dece2be9cfe868ecfc22c03d"
+        ]
+      }
+    }
+  ]
+}
