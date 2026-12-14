@@ -1,5 +1,6 @@
 // Deterministic synthetic media. No external assets or Python.
-import {mkdirSync, mkdtempSync, writeFileSync, rmSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, writeFileSync, rmSync, readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -34,5 +35,10 @@ try {
   const signal=join(tmp,'signal.wav'); writeFileSync(signal,wav);
   ff('-i',p('cfr.mov'),'-itsoffset','0.5','-i',signal,'-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','pcm_s16le',p('delayed.mov'));
   ff('-i',p('cfr.mov'),'-i',signal,'-map','0:v:0','-map','1:a:0','-c:v','ffv1','-af',"asetnsamples=n=240:p=0,aselect='lt(t,0.3)+gte(t,0.5)'",'-c:a','pcm_s16le',p('gap.mkv'));
-  ff('-f','lavfi','-i','testsrc2=size=320x240:rate=24','-f','lavfi','-i','sine=frequency=440:sample_rate=24000','-t','3','-c:v','libx264','-threads:v','7','-pix_fmt','yuv420p','-c:a','aac',join(root,'hosted_fixture.mp4'));
+  // Use the original compressed calibration input, not a new lossy encode.
+  const frozen=readFileSync(new URL('./assets/hosted_fixture.mp4',import.meta.url));
+  const sha=createHash('sha256').update(frozen).digest('hex');
+  if(sha!=='8f83bc33bce52c472492756d3722af04eb4a9e6982cd4bc66b9e9d720d9ddd52')
+    throw new Error('Frozen H.264/AAC source SHA-256 mismatch: '+sha);
+  writeFileSync(join(root,'hosted_fixture.mp4'),frozen);
 } finally {rmSync(tmp,{recursive:true,force:true});}

@@ -15,6 +15,9 @@ fn fixture_dir() -> &'static Path {
             .join("tests/generate-fixtures.mjs");
         let output = Command::new("node").arg(generator).arg(dir.path()).output().unwrap();
         assert!(output.status.success(), "fixture generation: {}", String::from_utf8_lossy(&output.stderr));
+        let source=std::fs::read(dir.path().join("hosted_fixture.mp4")).unwrap();
+        assert_eq!(format!("{:x}",Sha256::digest(&source)), "8f83bc33bce52c472492756d3722af04eb4a9e6982cd4bc66b9e9d720d9ddd52",
+            "compressed fixture changed; do not regenerate calibration expectations");
         dir
     }).path()
 }
@@ -267,4 +270,28 @@ fn captured_hosted_grid_and_source_frame_identity(){
     }
     assert_eq!((count,exact),(21,11));
     println!("21/21 captured hosted grid and calibrated RGB comparisons; 11 exact hosted RGB matches");
+}
+
+
+#[test]
+fn frozen_source_frame42_independent_decoder(){
+    // Isolate source/decoder behavior from the Rust sampler and PNG encoder.
+    let path=fixture_dir().join("hosted_fixture.mp4");
+    for (w,h,expected) in [
+        (240usize,180usize,"f6229d6175747d9397e45f5b82f4a3f29e8d3e6e7755edced911b52ad38c625a"),
+        (320,240,"7ac03f52d83e41330a69c05dbd3241a8f2fae9be5a23292faf41599c8488d639"),
+    ]{
+        let out=Command::new("ffmpeg").args([
+            "-v","error","-noautorotate","-i",path.to_str().unwrap(),
+            "-map","0:0","-an","-sn","-dn","-vf",&format!("scale={w}:{h}:flags=bicubic,format=rgb24"),
+            "-fps_mode","passthrough","-frames:v","43","-threads","1",
+            "-c:v","rawvideo","-pix_fmt","rgb24","-f","rawvideo","pipe:1",
+        ]).output().unwrap();
+        assert!(out.status.success(),"independent decoder: {}",String::from_utf8_lossy(&out.stderr));
+        let stride=w*h*3;
+        assert_eq!(out.stdout.len(),43*stride,"unexpected decoder frame count");
+        assert_eq!(format!("{:x}",Sha256::digest(&out.stdout[42*stride..43*stride])),expected,
+            "frame42 {w}x{h}: pinned source/FFmpeg decoder differs independently of Rust sampling");
+    }
+    println!("Frozen source frame 42: both independent RGB hashes match");
 }
